@@ -142,3 +142,37 @@ Se definieron tres **roles** (grupos de permisos que no inician sesión) y un **
 | | pago, tique | `SELECT`, `INSERT`, `UPDATE` |
 | | usuario (sin la columna `clave`) | `SELECT` |
 | | auditoria_venta_tique | `INSERT` |
+
+
+*Auditoría de operaciones y respaldo (Integrante 2: Andrés Herrera)*
+
+Para reforzar la trazabilidad y seguridad del sistema, se implementó un mecanismo de auditoría general independiente de `auditoria_venta_tique` (que únicamente registraba altas de tiques en la etapa anterior) y se generó el respaldo completo de la base de datos.
+
+**Archivos**
+
+| Archivo | Qué hace |
+|---|---|
+| `auditoria.sql` | Crea la tabla `auditoria_operaciones`, la función `tf_auditar_operacion()` (`SECURITY DEFINER`) y los triggers `trg_auditar_pago` y `trg_auditar_tique` |
+| `respaldo_ticketexpress.sql` | Respaldo completo de la base `ticketexpress` generado mediante `pg_dump` |
+
+**Elementos de auditoría implementados (`auditoria.sql`)**
+
+| Tipo | Nombre | Descripción |
+|---|---|---|
+| Tabla | `auditoria_operaciones` | Almacena la tabla afectada (`pago` o `tique`), el tipo de operación (`INSERT`, `UPDATE`, `DELETE`), el `id_registro`, fecha/hora, el `usuario_bd` que ejecutó la acción y el estado previo/nuevo en formato `JSONB` (`datos_anteriores` y `datos_nuevos`) |
+| Función | `tf_auditar_operacion()` | Función de disparador creada con `SECURITY DEFINER` y `SET search_path = public`. Ejecuta el `INSERT` en `auditoria_operaciones` con privilegios del propietario (`postgres`), capturando al usuario real mediante `SESSION_USER` |
+| Trigger | `trg_auditar_pago` | Disparador `AFTER INSERT OR UPDATE OR DELETE` sobre la tabla `pago` que ejecuta `tf_auditar_operacion()` |
+| Trigger | `trg_auditar_tique` | Disparador `AFTER INSERT OR UPDATE OR DELETE` sobre la tabla `tique` que ejecuta `tf_auditar_operacion()` |
+
+> **¿Por qué `SECURITY DEFINER`?** Gracias a `SECURITY DEFINER`, usuarios como `usr_ventas` no necesitan permiso `INSERT`, `UPDATE`, `DELETE` ni `SELECT` sobre `auditoria_operaciones`. Sus ventas y cancelaciones quedan auditadas automáticamente, pero ningún operador o analista puede consultar, falsificar ni borrar registros del historial de auditoría (solo `rol_administrador` tiene acceso).
+
+**Respaldo de la base de datos (`pg_dump`)**
+
+Se generó un respaldo completo de la base de datos `ticketexpress` (estructura DDL, datos, procedimientos, funciones, triggers, registros de auditoría y privilegios `GRANT`/`REVOKE`) utilizando la herramienta oficial `pg_dump` desde la terminal del sistema operativo (fuera de `psql`):
+
+```bash
+pg_dump -U postgres -h localhost -p 5432 --encoding=UTF8 --clean --if-exists --create -d ticketexpress -f respaldo_ticketexpress.sql
+```
+
+> Nota: `pg_dump` respalda los objetos y permisos propios de la base `ticketexpress`. Los roles y usuarios a nivel del servidor (`rol_administrador`, `rol_operador_ventas`, `rol_analista`, `usr_admin`, `usr_ventas`, `usr_analista`) se recrean con `roles_usuarios.sql` (o mediante `pg_dumpall --roles-only`) antes de restaurar el respaldo.
+
