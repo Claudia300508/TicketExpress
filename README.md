@@ -153,6 +153,7 @@ Para reforzar la trazabilidad y seguridad del sistema, se implementó un mecanis
 | Archivo | Qué hace |
 |---|---|
 | `auditoria.sql` | Crea la tabla `auditoria_operaciones`, la función `tf_auditar_operacion()` (`SECURITY DEFINER`) y los triggers `trg_auditar_pago` y `trg_auditar_tique` |
+| `pruebas_auditoria.sql` | Consultas de demostración del registro automático de auditoría y bloqueo de permisos directos |
 | `respaldo_ticketexpress.sql` | Respaldo completo de la base `ticketexpress` generado mediante `pg_dump` |
 
 **Elementos de auditoría implementados (`auditoria.sql`)**
