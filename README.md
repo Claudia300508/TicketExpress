@@ -177,3 +177,16 @@ pg_dump -U postgres -h localhost -p 5432 --encoding=UTF8 --clean --if-exists --c
 
 > Nota: `pg_dump` respalda los objetos y permisos propios de la base `ticketexpress`. Los roles y usuarios a nivel del servidor (`rol_administrador`, `rol_operador_ventas`, `rol_analista`, `usr_admin`, `usr_ventas`, `usr_analista`) se recrean con `roles_usuarios.sql` (o mediante `pg_dumpall --roles-only`) antes de restaurar el respaldo.
 
+*Pruebas de seguridad, privilegios y auditoría (Integrante 3: Luis Pacheco)*
+
+Se ejecutaron pruebas funcionales de validación de seguridad por rol/usuario (`usr_ventas`, `usr_analista` y `usr_admin`), control de acceso a columnas sensibles (`usuario.clave`), bloqueo de operaciones no autorizadas y verificación de trazabilidad en `auditoria_operaciones` sobre la base de datos `ticketexpress` (PostgreSQL 18).
+
+**Archivos y evidencias**
+
+| Archivo / Evidencia | Qué valida |
+|---|---|
+| `pruebas_seguridad.sql` | Script con las pruebas de permisos, bloqueos y consulta de auditoría para `usr_ventas`, `usr_analista` y `usr_admin` |
+| `capturas/07_ventas_permisos_y_bloqueos.png` | Lecturas permitidas de `usr_ventas`, denegación de `usuario.clave` / `DELETE` en `pago` / acceso directo a `auditoria_operaciones` y `UPDATE` auditado con `COMMIT` |
+| `capturas/08_analista_solo_lectura.png` | Lectura permitida de `pago` para `usr_analista` y denegación de `SELECT *` en `usuario` e `INSERT` en `categoria` |
+| `capturas/09_admin_y_auditoria.png` | Acceso completo de `usr_admin` (incluyendo `clave`) y consulta de `auditoria_operaciones` con detalle de `usuario_bd` y estados en `JSONB` |
+
